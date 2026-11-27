@@ -1,0 +1,80 @@
+
+@startuml
+skinparam classAttributeIconSize 0
+
+abstract class Member {
+    - memberNumber : int
+    - name : String
+    - email : String
+    - loans : List<Loan>
+    - reservations : List<Reservation>
+    + {abstract} maxLoans() : int
+    + canBorrow() : boolean
+    + suspend() : void
+}
+
+class StudentMember {
+    - level : String
+    + maxLoans() : int
+}
+
+class TeacherMember {
+    - department : String
+    + maxLoans() : int
+}
+
+class Loan {
+    - loanDate : LocalDate
+    - dueDate : LocalDate
+    - returnDate : LocalDate [0..1]
+    + isLate() : boolean
+    + close(returnDate : LocalDate) : void
+}
+
+class Copy {
+    - inventoryNumber : String
+    - status : CopyStatus
+    - loans : List<Loan>
+    + isAvailable() : boolean
+    + findActiveLoan() : Loan
+    + borrow(member : Member, date : LocalDate) : Loan
+    + returnCopy(date : LocalDate) : void
+}
+
+class Book {
+    - isbn : String
+    - title : String
+    - year : int
+    - copies : List<Copy>
+    - reservations : List<Reservation>
+    + reserve(member : Member, date : LocalDate) : Reservation
+    + findFirstReservation() : Reservation
+    + availableCopies() : int
+}
+
+class Reservation {
+    - date : LocalDate
+}
+
+class Author {
+    - name : String
+}
+
+enum CopyStatus {
+    AVAILABLE
+    BORROWED
+    LOST
+}
+
+Member <|-- StudentMember
+Member <|-- TeacherMember
+
+Member "1" <--> "0..* loans" Loan
+Loan "0..* loans" <--> "1 copy" Copy
+Copy "0..* copies" <--> "1 book" Book
+Member "1" <--> "0..* reservations" Reservation
+Reservation "0..* reservations" <--> "1 book" Book
+
+Book "1..*" -- "1..*" Author
+
+@enduml

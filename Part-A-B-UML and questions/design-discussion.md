@@ -32,13 +32,14 @@ An alternative design is to use a role or member-type attribute instead of inher
 
 ### (f) Which associations did you make bidirectional? What does a bidirectional association cost?
 
-The code uses bidirectional associations for relationships such as:
+All six associations in the model are bidirectional:
 
-- Book – Author
-- Book – Copy
-- Book – Reservation
-- Member – Loan
+- **Book – Author**: A `Book` needs its list of `authors` (`getAuthors()`), and an `Author` needs the list of `books` they wrote (`getBooks()`).
+- **Book – Copy**: A `Book` needs its `copies` (`getCopies()`, `availableCopies()`), and each `Copy` needs to know which `Book` it belongs to (`getBook()`).
+- **Member – Loan**: A `Member` needs their `loans` to check active loans (`canBorrow()`) and history (`getLoans()`), and each `Loan` needs to reference the borrowing `Member` (`getMember()`).
+- **Copy – Loan**: A `Copy` tracks both its `currentLoan` (`getCurrentLoan()`) and its full loan history (`getLoans()`), and each `Loan` references the borrowed `Copy` (`getCopy()`) so closing the loan can make the copy available again.
+- **Book – Reservation**: A `Book` needs its chronologically ordered `reservations` (`getReservations()`, `firstReservation()`), and each `Reservation` needs to know which `Book` is reserved (`getBook()`).
+- **Member – Reservation**: A `Member` needs to access their `reservations` (`getReservations()`), and each `Reservation` needs to know which `Member` placed it (`getMember()`).
 
-A bidirectional association allows both objects to navigate to each other.
-
-However, it increases implementation complexity because both sides must be updated consistently. Otherwise, the objects may contain inconsistent information.
+**Cost of bidirectional associations:**
+Maintaining navigation in both directions increases implementation complexity and coupling between classes. Every time a link is created or updated, both sides must be updated together (for example, through package-private helper methods such as `addBook()`, `addCopy()`, `addLoan()`, `registerLoan()`, and `addReservation()`), otherwise the two sides can fall out of sync and leave the model in an inconsistent state.

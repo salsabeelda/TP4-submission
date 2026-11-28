@@ -2,6 +2,7 @@ package library.model;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -15,20 +16,11 @@ public class Book {
     private final List<Copy> copies = new ArrayList<>();
     private final List<Reservation> reservations = new ArrayList<>();
 
-    public Book(String isbn, String title, int year, Author... authors) {
+    public Book(String isbn, String title, int year, Author firstAuthor) {
         this.isbn = Objects.requireNonNull(isbn);
         this.title = Objects.requireNonNull(title);
         this.year = year;
-
-        if (authors == null || authors.length == 0) {
-            throw new IllegalArgumentException(
-                "A book must have at least one author"
-            );
-        }
-
-        for (Author author : authors) {
-            addAuthor(author);
-        }
+        addAuthor(Objects.requireNonNull(firstAuthor, "A book must have at least one author"));
     }
 
     public void addAuthor(Author author) {
@@ -53,7 +45,9 @@ public class Book {
     }
 
     void addReservation(Reservation reservation) {
+        Objects.requireNonNull(reservation);
         reservations.add(reservation);
+        reservations.sort(Comparator.comparing(Reservation::getDate));
     }
 
     public List<Reservation> getReservations() {
@@ -68,7 +62,7 @@ public class Book {
         return reservations.get(0);
     }
 
-    public int countAvailableCopies() {
+    public int availableCopies() {
         int count = 0;
 
         for (Copy copy : copies) {

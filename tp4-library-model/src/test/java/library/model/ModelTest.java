@@ -38,7 +38,7 @@ class ModelTest {
         assertNull(copy.getCurrentLoan());
         assertSame(book, copy.getBook());
         assertTrue(book.getCopies().contains(copy));
-        assertEquals(1, book.countAvailableCopies());
+        assertEquals(1, book.availableCopies());
     }
 
     @Test
@@ -49,10 +49,11 @@ class ModelTest {
         assertSame(copy, loan.getCopy());
         assertTrue(student.getLoans().contains(loan));
         assertSame(loan, copy.getCurrentLoan());
+        assertTrue(copy.getLoans().contains(loan));
         assertEquals(CopyStatus.BORROWED, copy.getStatus());
         assertFalse(copy.isAvailable());
         assertTrue(loan.isOpen());
-        assertEquals(0, book.countAvailableCopies());
+        assertEquals(0, book.availableCopies());
     }
 
     @Test
@@ -121,6 +122,7 @@ class ModelTest {
         assertThrows(UnsupportedOperationException.class, () -> book.getAuthors().add(author));
         assertThrows(UnsupportedOperationException.class, () -> book.getCopies().add(copy));
         assertThrows(UnsupportedOperationException.class, () -> book.getReservations().add(reservation));
+        assertThrows(UnsupportedOperationException.class, () -> copy.getLoans().add(loan));
         assertThrows(UnsupportedOperationException.class, () -> student.getLoans().add(loan));
         assertThrows(UnsupportedOperationException.class, () -> student.getReservations().add(reservation));
     }
@@ -160,7 +162,8 @@ class ModelTest {
 
         Author a1 = new Author("First author");
         Author a2 = new Author("Second author");
-        Book b = new Book("978-0-00-000001-1", "Software Engineering", 2016, a1, a2);
+        Book b = new Book("978-0-00-000001-1", "Software Engineering", 2016, a1);
+        b.addAuthor(a2);
         Copy c1 = new Copy("C-001", b);
         Copy c2 = new Copy("C-002", b);
 
@@ -209,5 +212,76 @@ class ModelTest {
         // Book's reservation list contains the Reservation
         assertEquals(List.of(r1), b.getReservations());
         assertSame(r1, b.firstReservation());
+    }
+
+    @Test
+    void reservationsAreSortedChronologicallyAndFirstReservationReturnsOldest() {
+        assertNull(book.firstReservation());
+
+        Member teacher = new TeacherMember("M-02", "Teacher 1", "t1@example.org", "CS");
+        Member secondStudent = new StudentMember("M-03", "Student 2", "s2@example.org", "M1");
+
+        Reservation latest = teacher.reserve(book, DAY.plusDays(5));
+        Reservation oldest = student.reserve(book, DAY.plusDays(1));
+        Reservation middle = secondStudent.reserve(book, DAY.plusDays(3));
+
+        assertEquals(List.of(oldest, middle, latest), book.getReservations());
+        assertSame(oldest, book.firstReservation());
+    }
+
+    @Test
+    void copyRetainsAllPreviousLoansAfterReturns() {
+        Member teacher = new TeacherMember("M-02", "Teacher 1", "t1@example.org", "CS");
+
+        Loan firstLoan = student.borrow(copy, DAY);
+        assertSame(firstLoan, copy.getCurrentLoan());
+        assertEquals(List.of(firstLoan), copy.getLoans());
+
+        firstLoan.close(DAY.plusDays(2));
+        assertNull(copy.getCurrentLoan());
+        assertEquals(List.of(firstLoan), copy.getLoans());
+
+        Loan secondLoan = teacher.borrow(copy, DAY.plusDays(3));
+        assertSame(secondLoan, copy.getCurrentLoan());
+        assertEquals(List.of(firstLoan, secondLoan), copy.getLoans());
+
+        secondLoan.close(DAY.plusDays(5));
+        assertNull(copy.getCurrentLoan());
+        assertEquals(List.of(firstLoan, secondLoan), copy.getLoans());
+    }
+
+    @Test
+    void bookConstructorAcceptsOneInitialAuthorAndAllowsAddingMore() {
+        Author firstAuthor = new Author("Author One");
+        Author secondAuthor = new Author("Author Two");
+
+        assertThrows(
+            NullPointerException.class,
+            () -> new Book("978-0-00-000002-8", "Clean Code", 2008, null)
+        );
+
+        Book singleAuthorBook = new Book("978-0-00-000002-8", "Clean Code", 2008, firstAuthor);
+        assertEquals(List.of(firstAuthor), singleAuthorBook.getAuthors());
+        assertTrue(firstAuthor.getBooks().contains(singleAuthorBook));
+
+        singleAuthorBook.addAuthor(secondAuthor);
+        assertEquals(List.of(firstAuthor, secondAuthor), singleAuthorBook.getAuthors());
+        assertTrue(secondAuthor.getBooks().contains(singleAuthorBook));
+    }
+
+    @Test
+    void availableCopiesReturnsCorrectCount() {
+        Copy copy2 = new Copy("C-002", book);
+        new Copy("C-003", book);
+        assertEquals(3, book.availableCopies());
+
+        Loan loan = student.borrow(copy, DAY);
+        assertEquals(2, book.availableCopies());
+
+        copy2.markLost();
+        assertEquals(1, book.availableCopies());
+
+        loan.close(DAY.plusDays(1));
+        assertEquals(2, book.availableCopies());
     }
 }

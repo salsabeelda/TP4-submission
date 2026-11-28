@@ -3,61 +3,102 @@
 skinparam classAttributeIconSize 0
 
 abstract class Member {
-    - memberNumber : int
+    - memberNumber : String
     - name : String
     - email : String
     - loans : List<Loan>
     - reservations : List<Reservation>
     + {abstract} maxLoans() : int
     + canBorrow() : boolean
-    + suspend() : void
+    + borrow(copy : Copy, loanDate : LocalDate) : Loan
+    + reserve(book : Book, date : LocalDate) : Reservation
+    ~ addLoan(loan : Loan) : void
+    ~ addReservation(reservation : Reservation) : void
+    + getLoans() : List<Loan>
+    + getReservations() : List<Reservation>
+    + getMemberNumber() : String
+    + getName() : String
+    + getEmail() : String
 }
 
 class StudentMember {
     - level : String
     + maxLoans() : int
+    + getLevel() : String
 }
 
 class TeacherMember {
     - department : String
     + maxLoans() : int
+    + getDepartment() : String
 }
 
 class Loan {
     - loanDate : LocalDate
     - dueDate : LocalDate
     - returnDate : LocalDate [0..1]
-    + isLate() : boolean
+    ~ Loan(member : Member, copy : Copy, loanDate : LocalDate)
     + close(returnDate : LocalDate) : void
+    + isLate(today : LocalDate) : boolean
+    + isOpen() : boolean
+    + getMember() : Member
+    + getCopy() : Copy
+    + getLoanDate() : LocalDate
+    + getDueDate() : LocalDate
+    + getReturnDate() : LocalDate
 }
 
 class Copy {
     - inventoryNumber : String
     - status : CopyStatus
+    - currentLoan : Loan [0..1]
     - loans : List<Loan>
     + isAvailable() : boolean
-    + findActiveLoan() : Loan
-    + borrow(member : Member, date : LocalDate) : Loan
-    + returnCopy(date : LocalDate) : void
+    + getCurrentLoan() : Loan
+    + getLoans() : List<Loan>
+    ~ registerLoan(loan : Loan) : void
+    ~ makeAvailable() : void
+    + markLost() : void
+    + getInventoryNumber() : String
+    + getBook() : Book
+    + getStatus() : CopyStatus
 }
 
 class Book {
     - isbn : String
     - title : String
     - year : int
+    - authors : List<Author>
     - copies : List<Copy>
     - reservations : List<Reservation>
-    + reserve(member : Member, date : LocalDate) : Reservation
-    + findFirstReservation() : Reservation
+    + Book(isbn : String, title : String, year : int, firstAuthor : Author)
+    + addAuthor(author : Author) : void
+    + getAuthors() : List<Author>
+    ~ addCopy(copy : Copy) : void
+    + getCopies() : List<Copy>
+    ~ addReservation(reservation : Reservation) : void
+    + getReservations() : List<Reservation>
+    + firstReservation() : Reservation
     + availableCopies() : int
+    + getIsbn() : String
+    + getTitle() : String
+    + getYear() : int
 }
 
 class Reservation {
     - date : LocalDate
+    ~ Reservation(member : Member, book : Book, date : LocalDate)
+    + getMember() : Member
+    + getBook() : Book
+    + getDate() : LocalDate
 }
 
 class Author {
     - name : String
+    - books : List<Book>
+    + getName() : String
+    + getBooks() : List<Book>
+    ~ addBook(book : Book) : void
 }
 
 enum CopyStatus {
@@ -74,7 +115,6 @@ Loan "0..* loans" <--> "1 copy" Copy
 Copy "0..* copies" <--> "1 book" Book
 Member "1" <--> "0..* reservations" Reservation
 Reservation "0..* reservations" <--> "1 book" Book
-
-Book "1..*" -- "1..*" Author
+Book "1..* books" <--> "1..* authors" Author
 
 @enduml
